@@ -1,6 +1,6 @@
 # Configuración del USUARIO sslozfer (Home Manager)
 
-{ config, pkgs, ... }:
+{ config, pkgs, ytm-player, ... }:
 
 {
   # NO CAMBIAR: versión con la que empezaste a usar Home Manager.
@@ -19,7 +19,10 @@
     wl-clipboard
     awww
     discord
-
+	goose-cli
+	
+	ytm-player.packages.${pkgs.stdenv.hostPlatform.system}.default
+	
     (writeShellApplication {
       name = "wallpaper-selector";
       runtimeInputs = [ rofi awww kitty git imagemagick findutils coreutils procps ];
@@ -96,7 +99,24 @@
         urgent:         #${base08};
     }
   '';
-
+  
   stylix.targets.firefox.enable = false;
   stylix.targets.rofi.enable = false;
+
+
+
+
+
+  # Configuración permanente de Goose apuntando a tu llama-server local
+  home.sessionVariables = {
+    GOOSE_PROVIDER = "openai";
+    GOOSE_MODEL = "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf";
+    GOOSE_MODE = "auto";
+    OPENAI_HOST = "http://localhost:8080";
+    OPENAI_API_KEY = "sk-local";
+    OPENAI_TIMEOUT = "3600";
+  };
+
+ 
+
 }

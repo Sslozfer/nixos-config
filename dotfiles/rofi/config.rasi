@@ -13,7 +13,7 @@ configuration {
 
 // theme image (image height is set via y-padding)
 inputbar {
-    background-image:            url("images/flowers.jpg", width);
+    background-image:            url("/home/sslozfer/nixos-config/wallpapers/actual.jpg", both);
     padding:                     75px 60px;
 }
 

@@ -1,6 +1,11 @@
 # Configuración del SISTEMA. Lo personal (programas de usuario, dotfiles) está en home.nix
 
-{ config, pkgs, ... }:
+{ config, pkgs, nixpkgs-stable, lib, ... }:
+
+let
+  # Tu versión de llama-cpp para la GPU AMD (ROCm)
+  llama-cpp-rocm = pkgs.llama-cpp.override { rocmSupport = true; };
+in
 
 {
   imports =
@@ -42,37 +47,33 @@
     LC_TIME = "es_AR.UTF-8";
   };
 
-  fonts.packages = with pkgs; [
-    nerd-fonts.space-mono
-  ];
-
-  # Configure keymap in X11
-  services.xserver.xkb = {
-    layout = "us";
-    variant = "";
-  };
-
   # Define a user account. Don't forget to set a password with ‘passwd’.
   users.users."sslozfer" = {
     isNormalUser = true;
     description = "sslozfer";
-    extraGroups = [ "networkmanager" "wheel" ];
-    packages = with pkgs; [];
+    extraGroups = [ "networkmanager" "wheel" "video" "render" ]; # video/render: acceso a la GPU (ROCm)
   };
-  
+
   security.sudo.wheelNeedsPassword = false;
-  
+
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
   # Solo lo básico a nivel sistema. El resto está en home.nix
-  environment.systemPackages = with pkgs; [
-    git micro python3 uv
+  environment.systemPackages = [
+    pkgs.git
+    pkgs.micro
+    pkgs.python3
+    pkgs.uv
+    pkgs.tmux
+    llama-cpp-rocm    # Herramientas nativas de llama-cpp (llama-server, llama-cli) con ROCm
   ];
 
   environment.variables = {
     EDITOR = "micro";
     VISUAL = "micro";
+
+    HSA_OVERRIDE_GFX_VERSION = "10.3.0"; # necesario para la RX 6600 XT
   };
 
   nix.gc = {
@@ -85,6 +86,7 @@
 
   programs.hyprland.enable = true;
   programs.nix-ld.enable = true;
+  programs.steam.enable = true; # Steam necesita cosas a nivel sistema (drivers 32 bits, firewall, udev),
 
   stylix = {
     enable = true;
@@ -98,17 +100,73 @@
     };
   };
 
-  
-  # Steam necesita cosas a nivel sistema (drivers 32 bits, firewall, udev),
-  # por eso se activa acá con `programs.steam` y no como paquete suelto.
-  programs.steam.enable = true;
+   
+  zramSwap.enable = true; # zram comprime en RAM antes de ir al disco.
+  swapDevices = [ {
+    device = "/var/lib/swapfile";
+    size = 32 * 1024; 
+  } ];
 
-  # --- Home Manager ---
-#  home-manager.useGlobalPkgs = true;     # usa el mismo nixpkgs (y allowUnfree) del sistema
-#  home-manager.useUserPackages = true;   # instala los paquetes de usuario en el perfil del sistema
-#  home-manager.users.sslozfer = import ./home.nix;
-#  home-manager.backupFileExtension = "backup";
-  
-  # NO CAMBIAR: versión con la que se instaló esta máquina.
-  system.stateVersion = "26.05";
+  hardware.graphics = {
+    enable = true;
+    enable32Bit = true; # Steam necesita los drivers de 32 bits
+  };
+
+  hardware.amdgpu.initrd.enable = true;
+
+  system.stateVersion = "26.05"; # NO CAMBIAR: versión con la que se instaló esta máquina.
+
+
+
+
+
+
+
+  # Mantiene los permisos de paso en /home/sslozfer tras cada rebuild para que llama-cpp lea ModelosIA
+  systemd.tmpfiles.rules = [
+    "d /home/sslozfer 0755 sslozfer users -"
+  ];
+
+
+  # Permite que tus sesiones de tmux/opencode sigan vivas aunque Hyprland se cierre o crashee
+  users.users."sslozfer".linger = true;
+
+  # --- SERVIDOR DE IA LOCAL BAJO DEMANDA (NO ARRANCA AL PRENDER LA PC) ---
+  services.llama-cpp = {
+    enable = true;
+    package = llama-cpp-rocm;
+    settings = {
+      model = "/home/sslozfer/ModelosIA/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf";
+      port = 8080;
+      ctx-size = 32768;
+      jinja = true;
+      n-gpu-layers = 12;
+      batch-size = 512;
+      ubatch-size = 512;
+      parallel = 1;
+      flash-attn = "off";
+    };
+  };
+
+  systemd.services.llama-cpp = {
+    restartIfChanged = false;
+    stopIfChanged = true;
+    wantedBy = lib.mkForce [ ];
+    environment = {
+      HSA_OVERRIDE_GFX_VERSION = "10.3.0";
+    };
+    serviceConfig = {
+      ProtectHome = lib.mkForce "read-only";
+      Nice = 19;
+      IOSchedulingClass = "best-effort";
+      IOSchedulingPriority = 7;
+      OOMScoreAdjust = 1000;
+    };
+  };
+
+
+
+
+
+
 }
