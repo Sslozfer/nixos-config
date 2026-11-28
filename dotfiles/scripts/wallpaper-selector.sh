@@ -5,7 +5,7 @@
 # shebang y `set -euo pipefail`. Por eso este archivo no los lleva.
 
 # Carpeta donde guardás tus wallpapers (cambiala si es otra)
-SRC_DIR="${WALLPAPER_SRC:-$HOME/Pictures/wallpapers}"
+SRC_DIR="${WALLPAPER_SRC:-$HOME/nixos-config/wallpapers/wallpapers}"
 REPO="$HOME/nixos-config"
 DEST="$REPO/wallpapers/actual.jpg"
 HOST="nixos"
