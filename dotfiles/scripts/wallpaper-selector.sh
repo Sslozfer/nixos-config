@@ -53,6 +53,22 @@ case "${choice,,}" in
   *) magick "$src" -quality 95 "jpg:$DEST" ;;
 esac
 
+# Banner para rofi: usa la versión extendida con el mismo nombre si existe
+BANNER="$REPO/wallpapers/rofi-banner.jpg"
+ROFI_DIR="${WALLPAPER_ROFI:-$REPO/wallpapers/wallpapers-rofi}"
+
+rel="${choice%.*}"
+banner_src="$DEST"   # fallback: recorte centrado del actual.jpg
+for ext in jpg jpeg png webp JPG JPEG PNG WEBP; do
+  if [[ -f "$ROFI_DIR/$rel.$ext" ]]; then
+    banner_src="$ROFI_DIR/$rel.$ext"
+    break
+  fi
+done
+
+magick "$banner_src" -resize 1400x390^ -gravity center -extent 1400x390 -quality 92 "$BANNER"
+git -C "$REPO" add -- wallpapers/rofi-banner.jpg
+
 # El flake solo ve archivos que git conoce
 git -C "$REPO" add -- wallpapers/actual.jpg
 

@@ -60,12 +60,12 @@ in
   nixpkgs.config.allowUnfree = true;
 
   # Solo lo básico a nivel sistema. El resto está en home.nix
-  environment.systemPackages = [
-    pkgs.git
-    pkgs.micro
-    pkgs.python3
-    pkgs.uv
-    pkgs.tmux
+  environment.systemPackages = with pkgs; [
+    git
+    micro
+    python3
+    uv
+    tmux
     llama-cpp-rocm    # Herramientas nativas de llama-cpp (llama-server, llama-cli) con ROCm
   ];
 
