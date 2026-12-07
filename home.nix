@@ -20,7 +20,8 @@
     awww
     discord
 	goose-cli
-	
+    stremio-linux-shell
+    	
 	ytm-player.packages.${pkgs.stdenv.hostPlatform.system}.default
 	
     (writeShellApplication {
@@ -81,6 +82,13 @@
   # Hyprland: enlace a tu carpeta del repo, se edita sin rebuild
   xdg.configFile."hypr/hyprland.lua".source =
     config.lib.file.mkOutOfStoreSymlink "/home/sslozfer/nixos-config/dotfiles/hypr/hyprland.lua";
+
+  xdg.configFile."hypr/stylix.lua".text = with config.lib.stylix.colors; ''
+  	  return {
+  	    active_border = "rgba(${base0D}ee)",
+  	    inactive_border = "rgba(${base03}aa)",
+  	  }
+  	'';
   
   # Rofi: copia de solo lectura en el store
   xdg.configFile."rofi" = {
@@ -100,10 +108,36 @@
     }
   '';
   
-  stylix.targets.firefox.enable = false;
+programs.firefox = {
+  configPath = ".config/mozilla/firefox";
+
+  profiles = {
+    sslofer = {
+      id = 0;
+      isDefault = true;
+      path = "r9crSl4r.Profile 3";
+      extensions.force = true; # <--- Agregá esta línea
+    };
+
+    music = {
+      id = 1;
+      path = "5nh7jN9J.Profile 2";
+      extensions.force = true; # <--- Y esta línea
+    };
+  };
+};
+
+stylix.targets.firefox.profileNames = [
+  "sslofer"
+  "music"
+];
+
+  stylix.targets.firefox.colorTheme.enable = true;
+  
+  
   stylix.targets.rofi.enable = false;
 
-
+	
 
 
 
@@ -113,8 +147,8 @@
     GOOSE_MODEL = "Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf";
     GOOSE_MODE = "auto";
     OPENAI_HOST = "http://localhost:8080";
-    OPENAI_API_KEY = "sk-local";
     OPENAI_TIMEOUT = "3600";
+    OPENAI_API_KEY = "sk-local";
   };
 
  
